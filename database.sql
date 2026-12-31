@@ -4,13 +4,10 @@
  * ======================================================
  */
 
--- 1. Drop the existing version (if it exists)
-DROP DATABASE IF EXISTS news_db;
+-- 1. Create the database if it does not exist yet
+CREATE DATABASE IF NOT EXISTS news_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- 2. Create a new database
-CREATE DATABASE news_db;
-
--- 3. Use the newly created database
+-- 2. Use the database
 USE news_db;
 
 -- ==================== Users Table ====================
