@@ -9,7 +9,7 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true || $_SESSION
 include './config.php';
 $db = new Database();
 
-$news = $db->select('news', '*');
+$news = $db->select('news', '*', '', [], '', 'created_at DESC, id DESC');
 ?>
 
 <!DOCTYPE html>
@@ -18,7 +18,7 @@ $news = $db->select('news', '*');
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>User Panel - News Management</title>
+    <title>PHP News Blog - Latest News</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -41,7 +41,7 @@ $news = $db->select('news', '*');
     <!-- Navigation Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
-            <a class="navbar-brand" href="./">User Panel</a>
+            <a class="navbar-brand" href="./">📰 PHP News Blog</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -68,7 +68,7 @@ $news = $db->select('news', '*');
 
         <div class="row">
             <?php foreach ($news as $new): ?>
-                <div class="col-md-6 mb-4" id="card-<?= $new['id'] ?>">
+                <div class="col-md-6 mb-4" id="card-<?= (int) $new['id'] ?>">
                     <div class="card h-100 shadow-sm border-0">
                         <div class="card-body">
                             <h5 class="card-title"><?= htmlspecialchars($new['title']) ?></h5>
@@ -82,6 +82,9 @@ $news = $db->select('news', '*');
                     </div>
                 </div>
             <?php endforeach; ?>
+            <?php if (!$news): ?>
+                <p class="text-center text-muted">No news yet.</p>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -90,51 +93,6 @@ $news = $db->select('news', '*');
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
-        // Delete with confirmation
-        document.querySelectorAll('.delete-btn').forEach(button => {
-            button.addEventListener('click', function (e) {
-                e.preventDefault();
-                const id = this.id.replace('delete-', '');
-                const card = document.getElementById('card-' + id);
-
-                Swal.fire({
-                    title: 'Are you sure?',
-                    text: "This news item will be permanently deleted!",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    cancelButtonColor: '#6c757d',
-                    confirmButtonText: 'Yes, delete it!',
-                    cancelButtonText: 'Cancel'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        fetch('delete.php', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/x-www-form-urlencoded'
-                            },
-                            body: 'id=' + encodeURIComponent(id)
-                        })
-                            .then(response => response.json())
-                            .then(data => {
-                                Swal.fire({
-                                    icon: data.success ? 'success' : 'error',
-                                    title: data.title,
-                                    text: data.message
-                                });
-                                if (data.success && card) {
-                                    card.remove();
-                                }
-                            })
-                            .catch(error => {
-                                console.error('Error:', error);
-                                Swal.fire('Error', 'Server error occurred.', 'error');
-                            });
-                    }
-                });
-            });
-        });
-
         // Logout confirmation
         document.getElementById('logoutBtn').addEventListener('click', function (e) {
             e.preventDefault();

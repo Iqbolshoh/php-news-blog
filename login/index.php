@@ -1,58 +1,30 @@
 <?php
 session_start();
 
+include "../config.php";
+
 if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
-    if ($_SESSION['user']['role'] === 'admin') {
-        header('Location: ../admin/');
-        exit;
-    } elseif ($_SESSION['user']['role'] === 'user') {
-        header('Location: ../');
-        exit;
-    } else {
-        exit("Bunday role mavjud emas!");
-    }
+    redirect_by_role('../');
 }
 
-include "../config.php";
-$db = new Database();
+$error = null;
 
 if ($_SERVER['REQUEST_METHOD'] == "POST") {
-    if (!empty($_POST['username']) && !empty($_POST['password'])) {
+    if (!csrf_valid()) {
+        $error = "Your session has expired. Please try again.";
+    } elseif (!empty($_POST['username']) && !empty($_POST['password'])) {
+        $db = new Database();
         $username = strtolower(trim($_POST['username']));
-        $password = $_POST['password'];
+        $user = $db->select('users', '*', 'username = ?', [$username], 's')[0] ?? null;
 
-        $user = $db->select('users', '*', 'username = ?', [$username], 's');
-
-        if ($user && isset($user[0])) {
-            $id = $user[0]['id'];
-            $name = $user[0]['name'];
-            $role = $user[0]['role'];
-            $hashedPassword = $user[0]['password'];
-
-            if (password_verify($password, $hashedPassword)) {
-                $_SESSION['loggedin'] = true;
-                $_SESSION['user']['id'] = $id;
-                $_SESSION['user']['name'] = $name;
-                $_SESSION['user']['username'] = $username;
-                $_SESSION['user']['role'] = $role;
-
-                if ($_SESSION['user']['role'] === 'admin') {
-                    header('Location: ../admin/');
-                    exit;
-                } elseif ($_SESSION['user']['role'] === 'user') {
-                    header('Location: ../');
-                    exit;
-                } else {
-                    exit("Bunday role mavjud emas!");
-                }
-            } else {
-                echo "Noto‘g‘ri parol, qayta urinib ko‘ring.";
-            }
-        } else {
-            echo "Bunday foydalanuvchi topilmadi.";
+        // Same message for an unknown user and a wrong password.
+        if ($user && password_verify($_POST['password'], $user['password'])) {
+            sign_in($user);
+            redirect_by_role('../');
         }
+        $error = "Wrong username or password.";
     } else {
-        echo "Iltimos, login va parol maydonlarini to‘ldiring!";
+        $error = "Please fill in both username and password.";
     }
 }
 ?>
@@ -63,22 +35,27 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login Page</title>
+    <title>Login - PHP News Blog</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 
 <body class="bg-light">
     <div class="container">
-        <div class="row justify-content-center align-items-center vh-100">
+        <div class="row justify-content-center align-items-center min-vh-100 py-4">
             <div class="col-md-6 col-lg-4">
                 <div class="card shadow">
                     <div class="card-body p-4">
                         <h2 class="text-center mb-4">Login</h2>
+                        <?php if ($error): ?>
+                            <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
+                        <?php endif; ?>
                         <form method="POST">
+                            <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                             <div class="mb-3">
                                 <label for="username" class="form-label">Username</label>
-                                <input type="text" class="form-control" name="username" placeholder="Enter username"
+                                <input type="text" class="form-control" id="username" name="username" placeholder="Enter username"
+                                    value="<?= htmlspecialchars($_POST['username'] ?? '') ?>" autocomplete="username"
                                     required>
                             </div>
                             <div class="mb-3 position-relative">
