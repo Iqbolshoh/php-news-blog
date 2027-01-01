@@ -12,9 +12,22 @@ $db = new Database();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
 
-    if (!empty($_POST['title']) && !empty($_POST['content'])) {
-        $title = $_POST['title'];
-        $content = $_POST['content'];
+    $title = trim($_POST['title'] ?? '');
+    $content = trim($_POST['content'] ?? '');
+
+    if (!csrf_valid()) {
+        echo json_encode([
+            'success' => false,
+            'title' => 'Session Expired ⏳',
+            'message' => 'Reload the page and try again.'
+        ]);
+    } elseif (mb_strlen($title) > 255) {
+        echo json_encode([
+            'success' => false,
+            'title' => 'Title Too Long 📄',
+            'message' => 'The title can be at most 255 characters.'
+        ]);
+    } elseif ($title !== '' && $content !== '') {
         $user_id = $_SESSION['user']['id'];
 
         $id = $db->insert('news', [
@@ -53,12 +66,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add News</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Add News - PHP News Blog</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 
 <body class="bg-light">
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="./">📰 PHP News Blog · Admin</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="navMenu">
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link" href="./">🏠 Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="../logout/">🚪 Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
     <!-- Main Content -->
     <div class="container mt-5">
@@ -66,13 +95,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="col-md-8">
                 <div class="card shadow-sm">
                     <div class="card-body">
-                        <h3 class="card-title mb-4 text-center">Add News</h3>
+                        <h3 class="card-title mb-4 text-center">➕ Add News</h3>
 
                         <form id="newsForm">
+                            <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                             <div class="mb-3">
                                 <label for="title" class="form-label">Title</label>
                                 <input type="text" class="form-control" id="title" name="title"
-                                    placeholder="Enter title..." required>
+                                    placeholder="Enter title..." maxlength="255" required>
                             </div>
 
                             <div class="mb-3">
@@ -90,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.getElementById('newsForm').addEventListener('submit', function (e) {
             e.preventDefault();

@@ -9,10 +9,11 @@ if (!isset($_SESSION['loggedin']) || $_SESSION['loggedin'] !== true || $_SESSION
 include '../config.php';
 $db = new Database();
 
-$news_id = $_GET['id'] ?? 0;
+$news_id = (int) ($_GET['id'] ?? 0);
 $news = $db->select('news', '*', 'id = ?', [$news_id], 'i')[0] ?? null;
 
 if (!$news) {
+    http_response_code(404);
     echo "News not found!";
     exit;
 }
@@ -20,9 +21,22 @@ if (!$news) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json');
 
-    if (!empty($_POST['title']) && !empty($_POST['content'])) {
-        $title = $_POST['title'];
-        $content = $_POST['content'];
+    $title = trim($_POST['title'] ?? '');
+    $content = trim($_POST['content'] ?? '');
+
+    if (!csrf_valid()) {
+        echo json_encode([
+            'success' => false,
+            'title' => 'Session Expired ⏳',
+            'message' => 'Reload the page and try again.'
+        ]);
+    } elseif (mb_strlen($title) > 255) {
+        echo json_encode([
+            'success' => false,
+            'title' => 'Title Too Long 📄',
+            'message' => 'The title can be at most 255 characters.'
+        ]);
+    } elseif ($title !== '' && $content !== '') {
 
         $updated = $db->update(
             'news',
@@ -32,7 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'i'
         );
 
-        if ($updated) {
+        // 0 changed rows (saved without edits) is still a success.
+        if ($updated !== false) {
             echo json_encode([
                 'success' => true,
                 'title' => 'Updated ✅',
@@ -61,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit News</title>
+    <title>Edit News - PHP News Blog</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
@@ -71,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
         <div class="container">
-            <a class="navbar-brand" href="./">Admin Panel</a>
+            <a class="navbar-brand" href="./">📰 PHP News Blog · Admin</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -93,10 +108,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <h3 class="text-center mb-4">✏️ Edit News</h3>
 
                         <form id="editForm">
+                            <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                             <div class="mb-3">
                                 <label for="title" class="form-label">Title</label>
                                 <input type="text" class="form-control" id="title" name="title"
-                                    value="<?= htmlspecialchars($news['title']) ?>" required>
+                                    value="<?= htmlspecialchars($news['title']) ?>" maxlength="255" required>
                             </div>
 
                             <div class="mb-3">
