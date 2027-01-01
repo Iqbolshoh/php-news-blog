@@ -52,7 +52,7 @@ $news = $db->select('news', '*', '', [], '', 'created_at DESC, id DESC');
                         <a class="nav-link active" href="./"><i class="bi bi-house-door-fill"></i> Home</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-danger" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i>
+                        <a class="nav-link" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i>
                             Logout</a>
                     </li>
                 </ul>

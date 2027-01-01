@@ -41,7 +41,7 @@ $news = $db->select('news', '*', '', [], '', 'created_at DESC, id DESC');
     <!-- Navigation Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
-            <a class="navbar-brand" href="./">📰 PHP News Blog · Admin</a>
+            <a class="navbar-brand" href="./">📰 PHP News Blog <span class="badge bg-light text-primary ms-1 align-middle">Admin</span></a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -52,7 +52,7 @@ $news = $db->select('news', '*', '', [], '', 'created_at DESC, id DESC');
                         <a class="nav-link active" href="./"><i class="bi bi-house-door-fill"></i> Home</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link text-danger" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i>
+                        <a class="nav-link" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i>
                             Logout</a>
                     </li>
                 </ul>
